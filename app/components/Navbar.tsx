@@ -23,15 +23,42 @@ export default function Navbar() {
 
           {/* Navigation Links */}
           <div className="hidden md:flex items-center space-x-8">
-            <Link href="#features" className="hover:text-sui-blue transition-colors">
+            <a 
+              href="/#features" 
+              className="hover:text-sui-blue transition-colors cursor-pointer"
+              onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+            >
               Features
-            </Link>
-            <Link href="#donate" className="hover:text-sui-blue transition-colors">
+            </a>
+            <a 
+              href="/#donate" 
+              className="hover:text-sui-blue transition-colors cursor-pointer"
+              onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('donate')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+            >
               Donate
-            </Link>
-            <Link href="#leaderboard" className="hover:text-sui-blue transition-colors">
+            </a>
+            <a 
+              href="/#leaderboard" 
+              className="hover:text-sui-blue transition-colors cursor-pointer"
+              onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('leaderboard')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+            >
               Leaderboard
-            </Link>
+            </a>
             <Link href="/profile" className="hover:text-sui-blue transition-colors">
               My Profile
             </Link>

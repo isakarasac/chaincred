@@ -2,9 +2,15 @@
 
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { Trees, Heart, TrendingUp } from "lucide-react";
+import { Trees, Heart, TrendingUp, Sparkles } from "lucide-react";
 import { useSignAndExecuteTransaction, useSuiClient } from "@mysten/dapp-kit";
 import { TransactionBlock } from "@mysten/sui.js/transactions";
+import {
+  TREE_PACKAGES,
+  calculateTrees,
+  getDonationMessage,
+  getDiscountPercentage,
+} from "../utils/tree-pricing";
 
 export default function DonateSection() {
   const [amount, setAmount] = useState("");
@@ -46,9 +52,13 @@ export default function DonateSection() {
       });
       */
 
+      // Calculate trees based on new pricing
+      const trees = calculateTrees(parseFloat(amount));
+      const message = getDonationMessage(trees, parseFloat(amount));
+      
       // For demo purposes, show success message
-      alert(`Thank you! Your donation of ${amount} SUI will plant ${Math.floor(parseFloat(amount))} trees 🌱`);
-      setTreesPlanted(prev => prev + Math.floor(parseFloat(amount)));
+      alert(`Teşekkürler! ${message}`);
+      setTreesPlanted(prev => prev + trees);
       setAmount("");
       
     } catch (error) {
@@ -78,9 +88,9 @@ export default function DonateSection() {
             Plant Trees with <span className="gradient-text">SUI</span>
           </h2>
           <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-            Every 1 SUI you donate = 1 tree planted 🌱
+            Daha fazla ağaç = Daha iyi fiyat! 🌱
             <br />
-            Help us build a greener future while earning karma points!
+            1 ağaç 2 SUI'den başlayan fiyatlarla doğaya katkı sağlayın!
           </p>
         </motion.div>
 
@@ -122,24 +132,53 @@ export default function DonateSection() {
                 SUI
               </div>
             </div>
-            {amount && (
-              <div className="mt-2 text-sm text-gray-400">
-                = {Math.floor(parseFloat(amount) || 0)} trees 🌳
+            {amount && parseFloat(amount) > 0 && (
+              <div className="mt-2 space-y-1">
+                <div className="text-sm font-medium text-green-400">
+                  = {calculateTrees(parseFloat(amount))} ağaç 🌳
+                </div>
+                {getDiscountPercentage(parseFloat(amount)) > 0 && (
+                  <div className="text-xs text-sui-blue flex items-center justify-center">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    {getDiscountPercentage(parseFloat(amount))}% indirim!
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {/* Quick Amount Buttons */}
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            {[1, 5, 10, 25].map((value) => (
-              <button
-                key={value}
-                onClick={() => setAmount(value.toString())}
-                className="glass hover:glass-strong px-6 py-2 rounded-lg transition-all hover:scale-105"
-              >
-                {value} SUI
-              </button>
-            ))}
+          {/* Tree Packages */}
+          <div className="mb-8">
+            <div className="text-sm text-center text-gray-400 mb-4">
+              📦 Hazır Paketler (İndirimli)
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-w-2xl mx-auto">
+              {TREE_PACKAGES.map((pkg) => (
+                <button
+                  key={pkg.sui}
+                  onClick={() => setAmount(pkg.sui.toString())}
+                  className={`glass hover:glass-strong p-4 rounded-xl transition-all hover:scale-105 ${
+                    pkg.popular ? "ring-2 ring-sui-blue" : ""
+                  }`}
+                >
+                  {pkg.popular && (
+                    <div className="text-xs text-sui-blue mb-1 flex items-center justify-center">
+                      <Sparkles className="w-3 h-3 mr-1" />
+                      Popüler
+                    </div>
+                  )}
+                  <div className="text-2xl font-bold text-green-400 mb-1">
+                    {pkg.trees} 🌳
+                  </div>
+                  <div className="text-sm text-gray-300 mb-1">
+                    {pkg.sui} SUI
+                  </div>
+                  {pkg.discount && (
+                    <div className="text-xs text-sui-blue">{pkg.discount}</div>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Donate Button */}

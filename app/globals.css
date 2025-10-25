@@ -22,18 +22,20 @@ body {
 }
 
 /* Glassmorphism utility class */
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
+@layer utilities {
+  .glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
 
-.glass-strong {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
 }
 
 /* Animated gradient text */
@@ -102,26 +104,12 @@ body {
 }
 
 .btn-secondary {
-  @apply glass text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105;
-}
-
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  @apply glass hover:glass-strong text-white font-bold py-3 px-8 rounded-xl transition-all duration-300 transform hover:scale-105;
 }
 
 /* Card hover effect */
 .card {
-  @apply glass rounded-2xl p-6 transition-all duration-300 hover:transform hover:scale-105 cursor-pointer;
-}
-
-.card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  @apply glass rounded-2xl p-6 transition-all duration-300 hover:glass-strong hover:transform hover:scale-105 cursor-pointer;
 }
 
 /* Shimmer effect */

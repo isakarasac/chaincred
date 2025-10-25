@@ -21,7 +21,7 @@ module suilink::main {
     // ==================== Structs ====================
 
     /// Main Profile NFT - Soulbound (non-transferable)
-    struct Profile has key {
+    public struct Profile has key {
         id: UID,
         owner: address,
         handle: String,
@@ -35,7 +35,7 @@ module suilink::main {
     }
 
     /// Individual Link
-    struct Link has store {
+    public struct Link has store {
         title: String,
         url: String,
         clicks: u64,
@@ -43,14 +43,14 @@ module suilink::main {
     }
 
     /// Links Container for each profile
-    struct ProfileLinks has key {
+    public struct ProfileLinks has key {
         id: UID,
         profile_id: ID,
         links: vector<Link>,
     }
 
     /// Verified Badge NFT - Soulbound
-    struct VerifiedBadge has key {
+    public struct VerifiedBadge has key {
         id: UID,
         profile_id: ID,
         issued_at: u64,
@@ -58,7 +58,7 @@ module suilink::main {
     }
 
     /// Global Treasury for donations
-    struct Treasury has key {
+    public struct Treasury has key {
         id: UID,
         balance: Balance<SUI>,
         total_donated: u64,
@@ -67,7 +67,7 @@ module suilink::main {
     }
 
     /// Global Statistics
-    struct GlobalStats has key {
+    public struct GlobalStats has key {
         id: UID,
         total_profiles: u64,
         total_clicks: u64,
@@ -76,41 +76,41 @@ module suilink::main {
 
     // ==================== Events ====================
 
-    struct ProfileCreated has copy, drop {
+    public struct ProfileCreated has copy, drop {
         profile_id: ID,
         owner: address,
         handle: String,
         timestamp: u64,
     }
 
-    struct LinkAdded has copy, drop {
+    public struct LinkAdded has copy, drop {
         profile_id: ID,
         link_title: String,
         timestamp: u64,
     }
 
-    struct ClickRecorded has copy, drop {
+    public struct ClickRecorded has copy, drop {
         profile_id: ID,
         link_index: u64,
         sui_points_earned: u64,
         timestamp: u64,
     }
 
-    struct DonationReceived has copy, drop {
+    public struct DonationReceived has copy, drop {
         donor: address,
         amount: u64,
         trees_planted: u64,
         timestamp: u64,
     }
 
-    struct TrustScoreUpdated has copy, drop {
+    public struct TrustScoreUpdated has copy, drop {
         profile_id: ID,
         old_score: u64,
         new_score: u64,
         timestamp: u64,
     }
 
-    struct BadgeIssued has copy, drop {
+    public struct BadgeIssued has copy, drop {
         profile_id: ID,
         badge_level: u8,
         timestamp: u64,
@@ -258,7 +258,8 @@ module suilink::main {
         });
     }
 
-    /// Donate SUI to plant trees (1 SUI = 1 tree)
+    /// Donate SUI to plant trees (Tiered pricing system)
+    /// 1 tree = 2 SUI base price with discounts for bulk donations
     public entry fun donate(
         treasury: &mut Treasury,
         payment: Coin<SUI>,
@@ -275,12 +276,10 @@ module suilink::main {
         balance::join(&mut treasury.balance, balance_to_add);
         treasury.total_donated = treasury.total_donated + amount;
         
-        // Calculate trees (1 SUI = 1 tree, considering MIST conversion)
+        // Calculate trees with tiered pricing (amount in MIST)
         // 1 SUI = 1_000_000_000 MIST
-        let trees = amount / 1_000_000_000;
-        if (trees == 0 && amount > 0) {
-            trees = 1; // Minimum 1 tree for any donation
-        };
+        let sui_amount = amount / 1_000_000_000;
+        let trees = calculate_trees(sui_amount);
         
         treasury.trees_planted = treasury.trees_planted + trees;
 
@@ -359,6 +358,41 @@ module suilink::main {
 
         let link = vector::borrow_mut(&mut links.links, link_index);
         link.active = !link.active;
+    }
+
+    // ==================== Helper Functions ====================
+    
+    /// Calculate trees based on tiered pricing
+    /// Tiered system: more SUI = better price per tree
+    /// 1 tree = 2 SUI (base)
+    /// 3 trees = 5 SUI (1.67 SUI/tree)
+    /// 5 trees = 8 SUI (1.6 SUI/tree)
+    /// 10 trees = 15 SUI (1.5 SUI/tree)
+    /// 20 trees = 28 SUI (1.4 SUI/tree)
+    /// 50 trees = 65 SUI (1.3 SUI/tree)
+    fun calculate_trees(sui_amount: u64): u64 {
+        if (sui_amount == 0) {
+            return 0
+        };
+        
+        // Exact package matches
+        if (sui_amount == 2) { return 1 };
+        if (sui_amount == 5) { return 3 };
+        if (sui_amount == 8) { return 5 };
+        if (sui_amount == 15) { return 10 };
+        if (sui_amount == 28) { return 20 };
+        if (sui_amount >= 65) { return 50 };
+        
+        // Tiered calculation for custom amounts
+        if (sui_amount < 5) {
+            return sui_amount / 2  // Base price: 2 SUI per tree
+        } else if (sui_amount < 15) {
+            return (sui_amount * 10) / 16  // ~1.6 SUI per tree
+        } else if (sui_amount < 65) {
+            return (sui_amount * 2) / 3  // ~1.5 SUI per tree
+        } else {
+            return (sui_amount * 10) / 13  // ~1.3 SUI per tree (best rate)
+        }
     }
 
     // ==================== View Functions ====================

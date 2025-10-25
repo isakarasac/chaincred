@@ -9,6 +9,7 @@ import ProfileCard from "../components/ProfileCard";
 import LinksManager from "../components/LinksManager";
 import QRCodeDisplay from "../components/QRCodeDisplay";
 import CreateProfileModal from "../components/CreateProfileModal";
+import AISummaryCard from "../components/AISummaryCard";
 import { Award, ExternalLink, Settings } from "lucide-react";
 
 export default function ProfilePage() {
@@ -118,13 +119,14 @@ export default function ProfilePage() {
           </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column - Profile & QR */}
+            {/* Left Column - Profile, QR & AI Summary */}
             <div className="lg:col-span-1 space-y-6">
               <ProfileCard profile={mockProfile} />
               <QRCodeDisplay
                 url={`https://chaincred.io/${mockProfile.handle}`}
                 handle={mockProfile.handle}
               />
+              <AISummaryCard profile={mockProfile} links={mockLinks} />
             </div>
 
             {/* Right Column - Links Manager */}
