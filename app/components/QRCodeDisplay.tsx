@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import QRCode from "react-qr-code";
-import { Download, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
 
 interface QRCodeDisplayProps {
   url: string;
@@ -10,29 +10,6 @@ interface QRCodeDisplayProps {
 }
 
 export default function QRCodeDisplay({ url, handle }: QRCodeDisplayProps) {
-  const handleDownload = () => {
-    const svg = document.getElementById("qr-code");
-    if (!svg) return;
-
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx?.drawImage(img, 0, 0);
-      const pngFile = canvas.toDataURL("image/png");
-
-      const downloadLink = document.createElement("a");
-      downloadLink.download = `${handle}-qr-code.png`;
-      downloadLink.href = pngFile;
-      downloadLink.click();
-    };
-
-    img.src = "data:image/svg+xml;base64," + btoa(svgData);
-  };
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -62,31 +39,36 @@ export default function QRCodeDisplay({ url, handle }: QRCodeDisplayProps) {
       <h3 className="text-xl font-bold mb-4">Share Your Profile</h3>
 
       {/* QR Code */}
-      <div className="bg-white p-4 rounded-xl mb-4">
-        <QRCode
-          id="qr-code"
-          value={url}
-          size={256}
-          style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-          viewBox={`0 0 256 256`}
-        />
+      <div className="bg-white/5 rounded-lg p-3 mb-4">
+        <p className="text-sm text-gray-400 mb-1">Your Public Profile</p>
+        <a 
+          href={url} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-sm font-mono break-all text-sui-blue hover:text-blue-300 underline cursor-pointer"
+        >
+          {url}
+        </a>
+        <p className="text-xs text-gray-500 mt-1">📱 Scan QR or click link to open</p>
       </div>
 
-      {/* Profile URL */}
-      <div className="bg-white/5 rounded-lg p-3 mb-4">
-        <p className="text-sm text-gray-400 mb-1">Your Profile URL</p>
-        <p className="text-sm font-mono break-all">{url}</p>
+      {/* QR Code Display */}
+      <div className="flex justify-center mb-4">
+        <div className="bg-white p-4 rounded-xl">
+          <QRCode
+            value={url}
+            size={200}
+            style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+          />
+        </div>
       </div>
+
+      {/* Profile URL - Direct Link (No Click) */}
+      
 
       {/* Action Buttons */}
       <div className="flex space-x-3">
-        <button
-          onClick={handleDownload}
-          className="btn-secondary flex-1 py-2 text-sm inline-flex items-center justify-center space-x-2"
-        >
-          <Download className="w-4 h-4" />
-          <span>Download</span>
-        </button>
+      
         <button
           onClick={handleShare}
           className="btn-primary flex-1 py-2 text-sm inline-flex items-center justify-center space-x-2"

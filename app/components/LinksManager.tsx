@@ -10,8 +10,8 @@ import {
   Trash2,
   Link as LinkIcon,
 } from "lucide-react";
-import { useSignAndExecuteTransaction } from "@mysten/dapp-kit";
-import { TransactionBlock } from "@mysten/sui.js/transactions";
+import { useSignAndExecuteTransaction, useCurrentAccount } from "@mysten/dapp-kit";
+import { addLinkTx, recordClickTx, toggleLinkTx } from "../utils/contract-calls";
 
 interface Link {
   title: string;
@@ -32,48 +32,66 @@ export default function LinksManager({ links, profile }: LinksManagerProps) {
   const [newLinkUrl, setNewLinkUrl] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const account = useCurrentAccount();
   const { mutate: signAndExecute } = useSignAndExecuteTransaction();
 
   const handleAddLink = async () => {
     if (!newLinkTitle || !newLinkUrl) {
-      alert("Please fill all fields");
+      alert("⚠️ Please fill all fields");
+      return;
+    }
+
+    if (!account) {
+      alert("⚠️ Please connect your wallet first!");
+      return;
+    }
+
+    const profileId = localStorage.getItem('userProfileId');
+    if (!profileId) {
+      alert("⚠️ No profile found! Please create a profile first.");
       return;
     }
 
     setLoading(true);
 
     try {
-      // In production, call smart contract
-      /*
-      const txb = new TransactionBlock();
-      txb.moveCall({
-        target: `${PACKAGE_ID}::main::add_link`,
-        arguments: [
-          txb.object(LINKS_OBJECT_ID),
-          txb.pure(newLinkTitle),
-          txb.pure(newLinkUrl),
-        ],
-      });
-      */
+      // ✅ Blockchain call using clean wrapper
+      const txb = addLinkTx(profileId, newLinkTitle, newLinkUrl);
 
-      // Mock: Add to local state
-      setLinksList([
-        ...linksList,
+      signAndExecute(
+        { transaction: txb as any },
         {
-          title: newLinkTitle,
-          url: newLinkUrl,
-          clicks: 0,
-          active: true,
-        },
-      ]);
+          onSuccess: (result) => {
+            console.log("✅ Link added:", result.digest);
+            
+            // Update local state
+            setLinksList([
+              ...linksList,
+              {
+                title: newLinkTitle,
+                url: newLinkUrl,
+                clicks: 0,
+                active: true,
+              },
+            ]);
 
-      setNewLinkTitle("");
-      setNewLinkUrl("");
-      setShowAddModal(false);
+            setNewLinkTitle("");
+            setNewLinkUrl("");
+            setShowAddModal(false);
+            setLoading(false);
+            
+            alert("✅ Link added to blockchain!");
+          },
+          onError: (error) => {
+            console.error("❌ Failed to add link:", error);
+            alert("❌ Failed to add link. Please try again.");
+            setLoading(false);
+          }
+        }
+      );
     } catch (error) {
       console.error("Failed to add link:", error);
       alert("Failed to add link");
-    } finally {
       setLoading(false);
     }
   };
@@ -90,10 +108,55 @@ export default function LinksManager({ links, profile }: LinksManagerProps) {
   };
 
   const handleRecordClick = (index: number) => {
-    // In production, call record_click on smart contract
-    const updated = [...linksList];
-    updated[index].clicks += 1;
-    setLinksList(updated);
+    if (!account) {
+      alert("⚠️ Please connect your wallet to earn rewards!");
+      return;
+    }
+
+    const profileId = localStorage.getItem('userProfileId');
+    if (!profileId) {
+      alert("⚠️ No profile found!");
+      return;
+    }
+
+    // ✅ Blockchain call to record click and earn points
+    const txb = recordClickTx(profileId, index);
+
+    signAndExecute(
+      { transaction: txb },
+      {
+        onSuccess: (result) => {
+          console.log("✅ Click recorded:", result.digest);
+          
+          // Update local state
+          const updated = [...linksList];
+          updated[index].clicks += 1;
+          setLinksList(updated);
+          
+          // Show reward notification (+1 Sui Point)
+          const notification = document.createElement('div');
+          notification.className = 'fixed top-24 right-4 z-50 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-3 rounded-xl shadow-2xl animate-bounce';
+          notification.innerHTML = `
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">💰</span>
+              <div>
+                <div class="font-bold">+1 Sui Point Earned!</div>
+                <div class="text-xs opacity-90">Recorded on blockchain</div>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(notification);
+          
+          setTimeout(() => {
+            notification.remove();
+          }, 3000);
+        },
+        onError: (error) => {
+          console.error("❌ Failed to record click:", error);
+          // Silently fail for better UX (don't block navigation)
+        }
+      }
+    );
   };
 
   return (
@@ -143,8 +206,11 @@ export default function LinksManager({ links, profile }: LinksManagerProps) {
                   <span>{link.url}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
-                <div className="text-sm text-gray-500 mt-1">
-                  {link.clicks} clicks
+                <div className="text-sm mt-2 flex items-center justify-between">
+                  <span className="text-gray-500">{link.clicks} clicks</span>
+                  <span className="text-green-400 font-semibold text-xs">
+                    💰 +0.001 SUI per click
+                  </span>
                 </div>
               </div>
 

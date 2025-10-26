@@ -127,7 +127,7 @@ function detectLinkType(url: string): string {
  */
 export function calculateCompletenessScore(
   hasAvatar: boolean,
-  hasBio: boolean,
+  bio: string,
   linkCount: number,
   totalClicks: number
 ): {
@@ -145,7 +145,7 @@ export function calculateCompletenessScore(
   }
 
   // Bio (20 points)
-  if (hasBio && hasBio.length > 20) {
+  if (bio && bio.length > 20) {
     score += 20;
   } else {
     suggestions.push("Write a detailed bio");

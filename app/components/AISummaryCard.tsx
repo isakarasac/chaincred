@@ -51,7 +51,7 @@ export default function AISummaryCard({
       );
       const completenessScore = calculateCompletenessScore(
         profile.avatarUrl !== "🎯",
-        profile.bio.length > 20,
+        profile.bio,
         links.length,
         profile.totalClicks
       );

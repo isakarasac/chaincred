@@ -1,6 +1,6 @@
 /**
  * Tree Donation Pricing System
- * Kademeli fiyatlandırma - Daha fazla ağaç = Daha iyi fiyat
+ * Tiered pricing - More trees = Better prices
  */
 
 export interface TreePackage {
@@ -11,7 +11,7 @@ export interface TreePackage {
 }
 
 /**
- * Fidan paketleri - Kademeli indirimli fiyatlandırma
+ * Tree packages - Tiered discounted pricing
  */
 export const TREE_PACKAGES: TreePackage[] = [
   {
@@ -21,77 +21,77 @@ export const TREE_PACKAGES: TreePackage[] = [
   {
     trees: 3,
     sui: 5,
-    discount: "17% indirim",
+    discount: "17% discount",
   },
   {
     trees: 5,
     sui: 8,
     popular: true,
-    discount: "20% indirim",
+    discount: "20% discount",
   },
   {
     trees: 10,
     sui: 15,
-    discount: "25% indirim",
+    discount: "25% discount",
   },
   {
     trees: 20,
     sui: 28,
-    discount: "30% indirim",
+    discount: "30% discount",
   },
   {
     trees: 50,
     sui: 65,
-    discount: "35% indirim",
+    discount: "35% discount",
   },
 ];
 
 /**
- * Özel miktar için ağaç sayısını hesapla
- * Kademeli iskonto uygula
+ * Calculate number of trees for custom amount
+ * Apply tiered discount
  */
 export function calculateTrees(suiAmount: number): number {
   if (suiAmount <= 0) return 0;
 
-  // Paketlerden birini seçtiyse direkt ağaç sayısını döndür
+  // If exact package selected, return tree count directly
   const exactPackage = TREE_PACKAGES.find((pkg) => pkg.sui === suiAmount);
   if (exactPackage) {
     return exactPackage.trees;
   }
 
-  // Özel miktar - kademeli hesaplama
-  // 1-2 SUI: 1 ağaç = 2 SUI
+  // Custom amount - tiered calculation
+  // 1-2 SUI: 1 tree = 2 SUI
   if (suiAmount < 5) {
     return Math.floor(suiAmount / 2);
   }
 
-  // 5-8 SUI: 1 ağaç = 1.6 SUI (5 ağaç = 8 SUI)
+  // 5-8 SUI: 1 tree = 1.6 SUI (5 trees = 8 SUI)
   if (suiAmount < 15) {
     return Math.floor(suiAmount / 1.6);
   }
 
-  // 15-28 SUI: 1 ağaç = 1.5 SUI (10 ağaç = 15 SUI)
+  // 15-28 SUI: 1 tree = 1.5 SUI (10 trees = 15 SUI)
   if (suiAmount < 65) {
     return Math.floor(suiAmount / 1.5);
   }
 
-  // 65+ SUI: En iyi fiyat - 1 ağaç = 1.3 SUI
+  // 65+ SUI: Best price - 1 tree = 1.3 SUI
   return Math.floor(suiAmount / 1.3);
 }
 
 /**
- * Ağaç sayısı için gereken SUI miktarını hesapla
+ * Calculate SUI amount needed for tree count
  */
 export function calculateSuiNeeded(treeCount: number): number {
   if (treeCount <= 0) return 0;
 
-  // Tam paket varsa onu kullan
+  // If exact package exists, use it
   const exactPackage = TREE_PACKAGES.find((pkg) => pkg.trees === treeCount);
   if (exactPackage) {
     return exactPackage.sui;
   }
 
-  // En yakın paketi bul ve oranını kullan
+  // Find closest package and use its ratio
   if (treeCount >= 50) {
     return Math.ceil(treeCount * 1.3);
   } else if (treeCount >= 20) {
@@ -108,10 +108,10 @@ export function calculateSuiNeeded(treeCount: number): number {
 }
 
 /**
- * Paket için iskonto yüzdesini hesapla
+ * Calculate discount percentage for package
  */
 export function getDiscountPercentage(sui: number): number {
-  const basePrice = 2; // 1 ağaç = 2 SUI (temel fiyat)
+  const basePrice = 2; // 1 tree = 2 SUI (base price)
   const trees = calculateTrees(sui);
   const totalAtBasePrice = trees * basePrice;
   
@@ -122,29 +122,29 @@ export function getDiscountPercentage(sui: number): number {
 }
 
 /**
- * En iyi paketi öner (fiyat/performans)
+ * Suggest best package (price/performance)
  */
 export function getBestValuePackage(): TreePackage {
   return TREE_PACKAGES.find((pkg) => pkg.popular) || TREE_PACKAGES[2];
 }
 
 /**
- * Bağış miktarına göre mesaj oluştur
+ * Create message based on donation amount
  */
 export function getDonationMessage(trees: number, sui: number): string {
   if (trees === 0) {
-    return "Lütfen geçerli bir miktar girin";
+    return "Please enter a valid amount";
   }
 
   if (trees === 1) {
-    return `${sui} SUI ile 1 ağaç dikeceksiniz 🌱`;
+    return `You will plant 1 tree with ${sui} SUI 🌱`;
   }
 
   const discount = getDiscountPercentage(sui);
   if (discount > 0) {
-    return `${sui} SUI ile ${trees} ağaç dikeceksiniz 🌳 (${discount}% indirim!)`;
+    return `You will plant ${trees} trees with ${sui} SUI 🌳 (${discount}% discount!)`;
   }
 
-  return `${sui} SUI ile ${trees} ağaç dikeceksiniz 🌳`;
+  return `You will plant ${trees} trees with ${sui} SUI 🌳`;
 }
 

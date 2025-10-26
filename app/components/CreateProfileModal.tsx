@@ -1,15 +1,16 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, Upload, Loader } from "lucide-react";
 import { useSignAndExecuteTransaction, useCurrentAccount } from "@mysten/dapp-kit";
-import { TransactionBlock } from "@mysten/sui.js/transactions";
+import { useRouter } from "next/navigation";
 import { uploadToWalrus } from "../utils/walrus";
+import { createProfileTx } from "../utils/contract-calls";
 
 interface CreateProfileModalProps {
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (profileId: string) => void;
 }
 
 export default function CreateProfileModal({
@@ -25,6 +26,16 @@ export default function CreateProfileModal({
 
   const currentAccount = useCurrentAccount();
   const { mutate: signAndExecute } = useSignAndExecuteTransaction();
+  const router = useRouter();
+
+  // Ensure modal closes when profile is successfully created
+  useEffect(() => {
+    const profileId = localStorage.getItem('userProfileId');
+    if (profileId && profileId.trim() !== '') {
+      console.log("[modal] Profile ID found in localStorage, closing modal");
+      onClose();
+    }
+  }, [onClose]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -49,59 +60,138 @@ export default function CreateProfileModal({
       return;
     }
 
+    console.log("🟡 Creating profile request received", {
+      handle,
+      bioLength: bio.length,
+      hasAvatar: Boolean(avatarFile),
+      address: currentAccount.address,
+    });
+
     setLoading(true);
+    localStorage.setItem("profileCreationPending", "true");
+    localStorage.setItem("pendingProfileAddress", currentAccount.address);
 
     try {
       let avatarUrl = "🎯"; // Default emoji avatar
 
       // Upload avatar to Walrus if file is provided
       if (avatarFile) {
+        console.log("🟡 Uploading avatar to Walrus");
         setUploadProgress("Uploading to Walrus...");
         const walrusResponse = await uploadToWalrus(avatarFile);
         
         if (walrusResponse.blobId) {
+          console.log("✅ Walrus upload complete:", walrusResponse);
           avatarUrl = `https://aggregator.walrus-testnet.walrus.space/v1/${walrusResponse.blobId}`;
+        } else {
+          console.warn("⚠️ Walrus upload response missing blobId:", walrusResponse);
         }
       }
 
       setUploadProgress("Creating on-chain profile...");
 
-      // In production, call smart contract
-      /*
-      const txb = new TransactionBlock();
-      
-      txb.moveCall({
-        target: `${PACKAGE_ID}::main::create_profile`,
-        arguments: [
-          txb.pure(handle),
-          txb.pure(bio),
-          txb.pure(avatarUrl),
-          txb.object(STATS_OBJECT_ID),
-        ],
-      });
+      // Create transaction using clean wrapper function
+      const txb = createProfileTx(handle, bio, avatarUrl);
 
       signAndExecute(
-        { transactionBlock: txb },
+        { transaction: txb as any },
         {
           onSuccess: (result) => {
-            console.log("Profile created:", result);
-            onSuccess();
+            console.log("✅ Profile created successfully:", result);
+            
+            // Try to get profile ID from events first (most reliable)
+            const events = (result as any).effects?.events || [];
+            console.log("📋 Events:", events);
+            
+            let profileId = null;
+            
+            // Look for ProfileCreated event
+            const profileCreatedEvent = events.find((event: any) => 
+              event.type && event.type.includes('ProfileCreated')
+            );
+            
+            if (profileCreatedEvent && profileCreatedEvent.parsedJson) {
+              profileId = profileCreatedEvent.parsedJson.profile_id;
+              console.log("🎯 Found Profile ID from event:", profileId);
+            } else {
+              // Fallback: try to get from created objects
+              const createdObjects = (result as any).effects?.created || [];
+              console.log("📦 Created objects:", createdObjects);
+              
+              const profileObject = createdObjects.find((obj: any) => 
+                obj.owner && typeof obj.owner === 'object' && 'AddressOwner' in obj.owner
+              );
+              
+              if (profileObject) {
+                profileId = profileObject.reference.objectId;
+                console.log("🔍 Found Profile ID from created objects:", profileId);
+              }
+            }
+            
+            if (profileId) {
+              localStorage.setItem('userProfileId', profileId);
+              console.log("💾 Saved Profile ID to localStorage:", profileId);
+              
+              // Verify it was saved
+              const savedId = localStorage.getItem('userProfileId');
+              console.log("✅ Verification - Profile ID in localStorage:", savedId);
+              
+              console.log("🎉 Profile created on Sui blockchain!");
+
+              localStorage.removeItem('profileCreationPending');
+              localStorage.removeItem('pendingProfileAddress');
+              
+              // Close modal first
+              onSuccess(profileId);
+              
+              // Small delay to ensure localStorage is updated, then redirect
+              setTimeout(() => {
+                if (typeof window !== "undefined" && window.location.pathname === "/profile") {
+                  console.log("ℹ️ Already on /profile — skipping push and scrolling to top");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                } else {
+                  console.log("➡️ Navigating to /profile after creation");
+                  router.push('/profile');
+                }
+              }, 100);
+            } else {
+              console.error("❌ Could not find Profile ID in transaction result");
+              console.log("Full result:", result);
+              
+              // Last resort: try to find profile by user address
+              if (currentAccount?.address) {
+                console.log("🔍 Attempting to find profile by user address:", currentAccount.address);
+                
+                // We'll set a temporary flag and let the profile page handle it
+                localStorage.setItem('profileCreationPending', 'true');
+                localStorage.setItem('pendingProfileAddress', currentAccount.address);
+              }
+              
+              // Still call onSuccess and redirect - user can try again
+              onSuccess("");
+              setTimeout(() => {
+                if (typeof window !== "undefined" && window.location.pathname === "/profile") {
+                  console.log("ℹ️ Already on /profile — skipping push and scrolling to top");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                } else {
+                  router.push('/profile');
+                }
+              }, 100);
+            }
           },
           onError: (error) => {
-            console.error("Failed to create profile:", error);
-            alert("Failed to create profile");
+            console.error("❌ Failed to create profile:", error);
+            alert(`Failed to create profile: ${error.message || "Unknown error"}`);
+            localStorage.removeItem('profileCreationPending');
+            localStorage.removeItem('pendingProfileAddress');
           },
         }
       );
-      */
-
-      // For demo purposes
-      setTimeout(() => {
-        onSuccess();
-      }, 1000);
     } catch (error) {
-      console.error("Error creating profile:", error);
+      console.error("❌ Error creating profile:", error);
       alert("Failed to create profile");
+      localStorage.removeItem('profileCreationPending');
+      localStorage.removeItem('pendingProfileAddress');
     } finally {
       setLoading(false);
       setUploadProgress("");
@@ -236,4 +326,3 @@ export default function CreateProfileModal({
     </div>
   );
 }
-

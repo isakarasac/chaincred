@@ -36,11 +36,31 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
-          className="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto"
+          className="text-xl md:text-2xl text-gray-300 mb-8 max-w-3xl mx-auto"
         >
-          Create a verified Web3 profile, earn Sui Points, and build your
-          reputation across the decentralized world.
+          Create a verified Web3 profile, <span className="text-yellow-400 font-bold">EARN REAL SUI TOKENS</span> from clicks, and spin the daily wheel for bonuses! 🎡
         </motion.p>
+
+        {/* New Features Highlight */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.5 }}
+          className="flex flex-wrap justify-center gap-4 mb-12 max-w-4xl mx-auto"
+        >
+          <div className="glass px-4 py-2 rounded-lg flex items-center space-x-2">
+            <span className="text-2xl">💰</span>
+            <span className="text-sm">1000 clicks = 1 SUI token</span>
+          </div>
+          <div className="glass px-4 py-2 rounded-lg flex items-center space-x-2">
+            <span className="text-2xl">🎡</span>
+            <span className="text-sm">Daily Wheel - Free Rewards!</span>
+          </div>
+          <div className="glass px-4 py-2 rounded-lg flex items-center space-x-2">
+            <span className="text-2xl">🌳</span>
+            <span className="text-sm">Plant Real Trees</span>
+          </div>
+        </motion.div>
 
         {/* CTA Buttons */}
         <motion.div
@@ -49,8 +69,13 @@ export default function HeroSection() {
           transition={{ duration: 0.6, delay: 0.6 }}
           className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
         >
-          <Link href="/profile" className="btn-primary glow">
-            Launch App
+          <Link href="/profile" className="btn-primary glow inline-flex items-center space-x-2">
+            <span>🎡</span>
+            <span>Spin The Wheel!</span>
+          </Link>
+          <Link href="/profile" className="btn-secondary inline-flex items-center space-x-2">
+            <span>🎨</span>
+            <span>Mint Your NFT</span>
           </Link>
           <Link href="#features" className="btn-secondary">
             Explore Features
